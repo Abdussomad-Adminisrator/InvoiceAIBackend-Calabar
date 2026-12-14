@@ -58,13 +58,13 @@ public static class CashFlowForecastBuilder
             customerPayments.Count, supplierPayments.Count);
 
         return new CashFlowForecastDto(today, through, currencyCode, incoming, outgoing, incoming - outgoing,
-            overdueIncoming, overdueOutgoing, items, recordedHistory,
+            overdueIncoming, overdueOutgoing, items,
             [
                 "Scheduled amounts come from outstanding invoices and supplier bills due in the next 30 days. They are estimates; customers and suppliers may pay earlier or later.",
                 "Overdue balances are shown separately because their payment dates are uncertain.",
                 "Recorded payment history covers the previous three complete calendar months. It is context only and is not added to the due-date forecast or used to assume future collections.",
                 "This is expected cash movement, not a bank balance or a prediction of available cash. No opening balance, unrecorded costs or recurring expenses are included."
-            ]);
+            ], recordedHistory);
     }
 }
 
