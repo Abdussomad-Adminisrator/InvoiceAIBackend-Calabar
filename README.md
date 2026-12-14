@@ -5,6 +5,10 @@ The React/Vite frontend is maintained in [Invoice-AI-Frontend](https://github.co
 A backend for invoicing, accounts receivable, accounts payable, AI-assisted supplier invoice capture and financial
 reporting for small businesses. Built with ASP.NET Core (.NET 10), EF Core 10 and PostgreSQL.
 
+## Calabar hackathon update
+
+The Calabar additions are implemented in the companion web frontend: users can open a prefilled WhatsApp payment-reminder draft from an unpaid invoice and screen an uploaded transfer receipt against the invoice using Firebase AI Logic. These are frontend workflows; this API does not send WhatsApp messages, validate receipt authenticity, or record a payment from a receipt. The user must verify the deposit in a bank or payment-provider record before recording a payment. See the frontend README for the demo flow and limitations.
+
 Live API docs: https://invoiceaibackend-yk9n.onrender.com/swagger
 (free tier: the first request after idle takes about a minute)
 
