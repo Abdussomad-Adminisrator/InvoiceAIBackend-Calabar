@@ -89,12 +89,13 @@ public sealed class BankStatementRepository(AppDbContext db) : IBankStatementRep
             from invoice in db.Invoices.AsNoTracking()
             join customer in db.Customers.AsNoTracking() on invoice.CustomerId equals customer.Id
             where (invoice.Status == InvoiceStatus.Issued || invoice.Status == InvoiceStatus.PartiallyPaid)
-                  && invoice.Total - invoice.AmountPaid == line.Amount
+                  && invoice.Total - invoice.AmountPaid >= line.Amount
                   && invoice.CurrencyCode == line.CurrencyCode
                   && invoice.IssueDate <= line.TransactionDate
             select new BankInvoiceCandidate(invoice.Id, invoice.Number, customer.Name,
-                invoice.Total - invoice.AmountPaid, invoice.CurrencyCode, invoice.DueDate)
-        ).OrderBy(x => x.DueDate).Take(5).ToListAsync(cancellationToken);
+                invoice.Total - invoice.AmountPaid, invoice.CurrencyCode, invoice.BaseCurrencyCode,
+                invoice.DueDate, invoice.Total - invoice.AmountPaid == line.Amount)
+        ).OrderByDescending(x => x.ExactBalance).ThenBy(x => x.DueDate).Take(5).ToListAsync(cancellationToken);
 
         return new BankStatementSuggestionsDto(payments, invoiceRows);
     }

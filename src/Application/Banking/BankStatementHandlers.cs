@@ -2,8 +2,13 @@ using System.Globalization;
 using Application.Common.Exceptions;
 using Application.Common;
 using Application.Common.Interfaces;
+using Application.Invoices;
+using Application.Organizations;
+using Application.Payments;
 using Domain.Banking;
 using Domain.Common;
+using Domain.Invoices;
+using Domain.Payments;
 
 namespace Application.Banking;
 
@@ -113,6 +118,67 @@ public sealed class MatchBankStatementPaymentHandler(
         }, cancellationToken);
 
         return GetBankStatementHandler.ToDto(matchedLine!);
+    }
+}
+
+public sealed class RecordBankStatementInvoicePaymentHandler(
+    IBankStatementRepository statements, IInvoiceRepository invoices, IPaymentRepository payments,
+    IOrganizationRepository organizations,
+    ITransactionRunner transactions, IUnitOfWork unitOfWork,
+    ICurrentOrganization currentOrganization, ICurrentUser currentUser, TimeProvider clock)
+{
+    public async Task<BankStatementLineDto> Handle(Guid lineId, RecordStatementInvoicePaymentCommand command,
+        CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId ?? throw new AuthenticationFailedException("Not signed in.");
+        var organization = await InvoiceLookups.OrganizationAsync(organizations, currentOrganization, cancellationToken);
+        var today = InvoiceLookups.Today(organization, clock);
+        BankStatementLine? recordedLine = null;
+
+        await transactions.RunInTransactionAsync(async () =>
+        {
+            if (!await statements.LockLineAsync(lineId, cancellationToken))
+                throw new NotFoundException("Bank statement line not found.");
+            var line = await statements.GetLineAsync(lineId, cancellationToken)
+                ?? throw new NotFoundException("Bank statement line not found.");
+            if (line.Status != StatementLineStatus.Unmatched)
+                throw new ConflictException("This bank statement line has already been resolved.");
+            if (line.Amount <= 0)
+                throw new DomainException("Only an incoming bank deposit can be recorded as a customer payment.");
+            if (line.TransactionDate > today)
+                throw new DomainException("The bank statement transaction date cannot be in the future.");
+
+            if (!await invoices.LockAsync(command.InvoiceId, cancellationToken))
+                throw new NotFoundException("Invoice not found.");
+            var invoice = await invoices.GetByIdAsync(command.InvoiceId, cancellationToken)
+                ?? throw new NotFoundException("Invoice not found.");
+            if (invoice.Status is not (InvoiceStatus.Issued or InvoiceStatus.PartiallyPaid))
+                throw new DomainException("Only an issued invoice with an outstanding balance can receive this payment.");
+            if (!string.Equals(invoice.CurrencyCode, line.CurrencyCode, StringComparison.OrdinalIgnoreCase))
+                throw new DomainException("The bank deposit and invoice currencies must match.");
+            if (line.Amount > invoice.Balance)
+                throw new DomainException("The deposit is more than the invoice's outstanding balance.");
+
+            var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : line.Reference.Trim();
+            if (reference is not null && await payments.ReferenceInUseAsync(invoice.Id, reference, cancellationToken))
+                throw new ConflictException("This bank reference is already recorded for the invoice. Match the existing payment instead.");
+
+            var exchangeRate = invoice.CurrencyCode == invoice.BaseCurrencyCode
+                ? 1m
+                : command.ExchangeRateToBase ?? throw new DomainException(
+                    $"Enter the {invoice.CurrencyCode} to {invoice.BaseCurrencyCode} exchange rate for this payment.");
+            invoice.ApplyPayment(line.Amount);
+            var payment = Payment.Create(organization.Id, invoice.Id, invoice.CustomerId, invoice.CurrencyCode,
+                line.Amount, line.TransactionDate, PaymentMethod.BankTransfer, reference,
+                $"Recorded from imported bank statement {line.StatementBatchId:N}, row {line.RowNumber} after review.",
+                userId, exchangeRate);
+            payments.Add(payment);
+            line.MatchPayment(payment.Id, userId, clock.GetUtcNow());
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            recordedLine = line;
+        }, cancellationToken);
+
+        return GetBankStatementHandler.ToDto(recordedLine!);
     }
 }
 

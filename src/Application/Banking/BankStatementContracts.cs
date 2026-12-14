@@ -16,7 +16,7 @@ public sealed record BankStatementDetailsDto(BankStatementBatchDto Batch, IReadO
 public sealed record BankPaymentCandidate(Guid PaymentId, string? InvoiceNumber, string CustomerName,
     decimal Amount, string CurrencyCode, DateOnly PaidOn, string? Reference, bool ReferenceMatches);
 public sealed record BankInvoiceCandidate(Guid InvoiceId, string? InvoiceNumber, string CustomerName,
-    decimal Balance, string CurrencyCode, DateOnly? DueDate);
+    decimal Balance, string CurrencyCode, string BaseCurrencyCode, DateOnly? DueDate, bool ExactBalance);
 public sealed record BankStatementSuggestionsDto(IReadOnlyList<BankPaymentCandidate> Payments,
     IReadOnlyList<BankInvoiceCandidate> Invoices);
 public sealed record BankReconciliationCoverageDto(int ImportedLines, int MatchedLines, int IgnoredLines, int UnresolvedLines)
@@ -24,6 +24,7 @@ public sealed record BankReconciliationCoverageDto(int ImportedLines, int Matche
     public static BankReconciliationCoverageDto Empty { get; } = new(0, 0, 0, 0);
 }
 public sealed record MatchStatementPaymentCommand(Guid PaymentId);
+public sealed record RecordStatementInvoicePaymentCommand(Guid InvoiceId, decimal? ExchangeRateToBase = null);
 public sealed record IgnoreStatementLineCommand(string Reason);
 
 public interface IBankStatementRepository

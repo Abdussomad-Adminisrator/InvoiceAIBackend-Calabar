@@ -118,9 +118,12 @@ Locally, emails are written to the console, or to the mailbox at http://localhos
 
 - `POST /api/bank-statements/import` accepts a `.csv` or `.xlsx` multipart `file` with `TransactionDate`, `Description`, `Amount`, and `CurrencyCode` columns; `Reference` is optional. Use `yyyy-MM-dd` dates. Amounts are signed: positive for deposits and negative for withdrawals. Invalid rows are returned with their row numbers while valid rows are stored.
 - `GET /api/bank-statements/{batchId}` returns the imported lines and their reconciliation status.
-- `GET /api/bank-statements/lines/{lineId}/suggestions` suggests existing payment matches by exact amount, currency, and a three-day date window, and open invoices with an exact remaining balance.
+- `GET /api/bank-statements/lines/{lineId}/suggestions` suggests existing payment matches by exact amount, currency, and a three-day date window, and issued invoices whose remaining balance can accept the deposit. Exact-balance suggestions appear first; smaller deposits can be recorded as partial payments.
 - `POST /api/bank-statements/lines/{lineId}/match` with `{"paymentId":"..."}` links an incoming statement line to an already recorded payment. It does not create or apply a payment.
+- `POST /api/bank-statements/lines/{lineId}/record-invoice-payment` with `{"invoiceId":"...","exchangeRateToBase":null}` creates a BankTransfer payment from an incoming imported statement line, applies it to an issued invoice, and matches the line in one transaction. For foreign-currency invoices, provide the exchange rate to the workspace currency. The endpoint checks tenant permissions, unresolved line status, positive amount, matching currency, transaction date, invoice balance, and duplicate references. The user must confirm the deposit against the bank's official records in the UI first.
 - `POST /api/bank-statements/lines/{lineId}/ignore` with `{"reason":"..."}` marks a reviewed line as ignored. Imported file content is tenant-scoped, and the same file hash cannot be imported twice into an organization.
+
+Statement uploads are user-provided CSV/XLSX files, not a live connection to a bank. Matching or recording from a statement is an explicit user action; a file can be edited, so confirm important credits through the bank or payment provider. A transfer screenshot or AI extraction is never accepted by this endpoint as proof of payment.
 
 Payment reminders are queued at 7 days before due, on the due date, and 7 and 30 days overdue. The hosted email
 outbox retries failed sends with increasing delays (up to 8 attempts by default) and keeps failed messages for

@@ -15,6 +15,7 @@ public sealed class BankStatementsController(
     GetBankStatementHandler get,
     GetBankStatementSuggestionsHandler suggestions,
     MatchBankStatementPaymentHandler match,
+    RecordBankStatementInvoicePaymentHandler recordInvoicePayment,
     IgnoreBankStatementLineHandler ignore) : ControllerBase
 {
     [HttpPost("import")]
@@ -87,6 +88,12 @@ public sealed class BankStatementsController(
     public async Task<ActionResult<BankStatementLineDto>> Match(
         Guid lineId, MatchStatementPaymentCommand command, CancellationToken ct)
         => Ok(await match.Handle(lineId, command, ct));
+
+    [HttpPost("lines/{lineId:guid}/record-invoice-payment")]
+    [Authorize(Policy = nameof(Permission.RecordPayments))]
+    public async Task<ActionResult<BankStatementLineDto>> RecordInvoicePayment(
+        Guid lineId, RecordStatementInvoicePaymentCommand command, CancellationToken ct)
+        => Ok(await recordInvoicePayment.Handle(lineId, command, ct));
 
     [HttpPost("lines/{lineId:guid}/ignore")]
     [Authorize(Policy = nameof(Permission.RecordPayments))]
