@@ -64,8 +64,10 @@ The opening balance includes issued invoices and payments before the start date.
 - Dashboard, expense report, financial summary (accrual and cash side by side), year-over-year comparison,
   receivables aging, payables aging.
 - `GET /api/reports/cash-flow-forecast` lists outstanding invoices and supplier bills due in the next 30 days,
-  with overdue balances shown separately. It reports expected cash movement, not an available bank balance; it
-  excludes an opening balance, unrecorded costs, recurring expenses, and historical pattern estimates.
+  with overdue balances shown separately. It also reports customer and supplier payments recorded in the previous
+  three complete calendar months as historical context; those past amounts are not added to the forecast or used to
+  assume future collections. It reports expected cash movement, not an available bank balance; it excludes an opening
+  balance, unrecorded costs, and recurring expenses.
 - `GET /api/reports/financial-records` previews period activity plus current unpaid customer/supplier balances;
   `GET /api/reports/financial-records/pdf` downloads the same tenant-scoped report. It explains its limitations,
   avoids credit scores or loan promises. The frontend offers a privacy acknowledgement and an optional native
