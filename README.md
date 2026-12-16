@@ -1,9 +1,22 @@
 # Invoice AI
 
-The React/Vite frontend is maintained in [Invoice-AI-Frontend](https://github.com/Abdussomad-Admin/Invoice-AI-Frontend). That repository includes a source snapshot of this backend under `backend-source/` for complete-project review. Both repositories use Apache 2.0.
+The React/Vite frontend is maintained in the [Calabar frontend repository](https://github.com/Abdussomad-Adminisrator/Invoice-AI-Frontend-Calabar). That repository includes a source snapshot of this backend under `backend-source/` for complete-project review. Both Calabar repositories use Apache 2.0.
 
 A backend for invoicing, accounts receivable, accounts payable, AI-assisted supplier invoice capture and financial
 reporting for small businesses. Built with ASP.NET Core (.NET 10), EF Core 10 and PostgreSQL.
+
+## TCC Hackathon 2026
+
+**Participant:** Ajibike Abdussomad.
+
+**Local problem addressed:** Nigerian freelancers, traders, and service providers need a practical way to issue Naira invoices, follow up unpaid balances, review supplier bills, and reconcile incoming transfers against their records. Invoice AI brings those bookkeeping steps together and makes the final payment decision depend on a user-reviewed bank or payment-provider record.
+
+**Existing product and sprint work:** Invoice AI existed before this hackathon. The Calabar sprint additions are customer-opt-in WhatsApp invoice reminders with email fallback, invoice-linked transfer-receipt screening for human review, user-confirmed payment recording from an imported bank statement, and clearer recent-payment context in the cash-flow view. The rest of the product features below are pre-existing functionality.
+
+**AI tools used:**
+- OpenAI Codex (GPT-6) assisted with implementation, debugging, code review, and documentation.
+- Firebase AI Logic with the Gemini Developer API powers the in-app financial assistant, document/receipt analysis, and image generation. These are product services, separate from the coding assistant.
+- The browser Prompt API provides the optional on-device general-help mode in supported browsers; it does not access workspace financial records.
 
 ## Calabar hackathon update
 
