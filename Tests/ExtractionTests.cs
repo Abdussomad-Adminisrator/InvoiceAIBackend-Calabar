@@ -576,7 +576,7 @@ public class GemmaExtractionClientTests
 
         var call = Assert.Single(ok.Calls);
         Assert.Equal(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemma-4-26b-a4b-it:generateContent", call.Url);
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", call.Url);
         Assert.Equal("test-key", call.Key);
         Assert.Equal("{}", answer);
 

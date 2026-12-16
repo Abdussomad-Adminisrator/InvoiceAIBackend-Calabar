@@ -52,7 +52,7 @@ internal static class AssistantKit
             new ExpenseReportTool(new Application.Reports.GetExpenseReportHandler(payables, organizations, org, clock)),
             new ReceivablesAgingTool(new Application.Reports.GetAgingHandler(receivables, organizations, org, clock)),
             new PayablesAgingTool(new Application.Reports.GetPayablesAgingHandler(payables, organizations, org, clock)),
-            new CashFlowForecastTool(new Application.Reports.GetCashFlowForecastHandler(receivables, payables, organizations, org, clock)),
+            new CashFlowForecastTool(new Application.Reports.GetCashFlowForecastHandler(receivables, payables, dashboard, organizations, org, clock)),
             new OverdueInvoicesTool(new Application.Invoices.ListInvoicesHandler(new InvoiceRepository(ctx), organizations, org, clock)),
             new BillsDueTool(new Application.Bills.ListBillsHandler(new BillRepository(ctx), organizations, org, clock), organizations, org, clock)
         ];
@@ -443,7 +443,7 @@ public class GemmaClientTests
 
         var call = Assert.Single(handler.Calls);
         Assert.Equal(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemma-4-26b-a4b-it:generateContent", call.Url);
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", call.Url);
         Assert.Equal("test-key", call.Key);
         Assert.DoesNotContain("test-key", call.Url);
         Assert.Equal("Hi", turn.Text);
