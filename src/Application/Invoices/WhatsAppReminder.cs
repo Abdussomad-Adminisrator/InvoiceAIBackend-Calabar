@@ -1,6 +1,7 @@
 using System.Globalization;
 using Application.Common;
 using Application.Common.Exceptions;
+using Application.Customers;
 using Application.Common.Interfaces;
 using Application.Organizations;
 using Domain.Common;
@@ -16,7 +17,7 @@ public sealed record SendWhatsAppReminderResult(string Channel, string Message,
 public sealed class SendWhatsAppReminderHandler(
     IInvoiceRepository invoices, ICustomerRepository customers, IOrganizationRepository organizations,
     ICurrentOrganization currentOrganization, IWhatsAppMessageSender whatsapp, IEmailSender email,
-    AppLinkSettings links, IUnitOfWork unitOfWork, TimeProvider clock)
+    AppLinkSettings links, IUnitOfWork unitOfWork)
 {
     public async Task<SendWhatsAppReminderResult> Handle(Guid invoiceId,
         SendWhatsAppReminderCommand command, CancellationToken cancellationToken)
