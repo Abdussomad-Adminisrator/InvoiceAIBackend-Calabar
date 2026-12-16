@@ -7,7 +7,7 @@ reporting for small businesses. Built with ASP.NET Core (.NET 10), EF Core 10 an
 
 ## Calabar hackathon update
 
-The Calabar additions are implemented in the companion web frontend: users can open a prefilled WhatsApp payment-reminder draft from an unpaid invoice and screen an uploaded transfer receipt against the invoice using Firebase AI Logic. These are frontend workflows; this API does not send WhatsApp messages, validate receipt authenticity, or record a payment from a receipt. The user must verify the deposit in a bank or payment-provider record before recording a payment. See the frontend README for the demo flow and limitations.
+The Calabar additions include invoice-linked transfer-receipt screening with Firebase AI Logic and user-confirmed payment recording from an imported bank statement. The API also supports on-demand WhatsApp invoice reminders through Meta's WhatsApp Cloud API. When WhatsApp succeeds, the reminder is also emailed when the customer has an email address; when WhatsApp is unavailable, it falls back to email. Each send requires the operator to confirm customer opt-in. The integration requires a Meta sender, access token, and an approved utility template. See the frontend README for limitations and setup.
 
 Invoice AI is Naira-friendly for Nigerian small businesses, with NGN plan defaults, Paystack payment support, customer phone numbers suitable for `+234` WhatsApp links, and manual CSV/Excel bank-statement reconciliation. Bank uploads are not a direct bank connection. The companion README explains the Nigeria-focused use cases and the limits of AI receipt screening and cash-flow estimates.
 
@@ -124,6 +124,7 @@ Locally, emails are written to the console, or to the mailbox at http://localhos
 - `POST /api/bank-statements/lines/{lineId}/match` with `{"paymentId":"..."}` links an incoming statement line to an already recorded payment. It does not create or apply a payment.
 - `POST /api/bank-statements/lines/{lineId}/record-invoice-payment` with `{"invoiceId":"...","exchangeRateToBase":null}` creates a BankTransfer payment from an incoming imported statement line, applies it to an issued invoice, and matches the line in one transaction. For foreign-currency invoices, provide the exchange rate to the workspace currency. The endpoint checks tenant permissions, unresolved line status, positive amount, matching currency, transaction date, invoice balance, and duplicate references. The user must confirm the deposit against the bank's official records in the UI first.
 - `POST /api/bank-statements/lines/{lineId}/ignore` with `{"reason":"..."}` marks a reviewed line as ignored. Imported file content is tenant-scoped, and the same file hash cannot be imported twice into an organization.
+- `POST /api/invoices/{invoiceId}/whatsapp-reminder` with `{"customerOptedIn":true}` sends an on-demand reminder using the configured approved Meta template. On WhatsApp success, the API also emails the reminder when the customer has an email address. If WhatsApp is unconfigured or rejects the request, it attempts email fallback. Scheduled reminders remain email-only. The checkbox in the app is an operator attestation that the customer opted in; it does not collect consent directly from the customer.
 
 Statement uploads are user-provided CSV/XLSX files, not a live connection to a bank. Matching or recording from a statement is an explicit user action; a file can be edited, so confirm important credits through the bank or payment provider. A transfer screenshot or AI extraction is never accepted by this endpoint as proof of payment.
 
@@ -147,6 +148,10 @@ Settings come from `appsettings.json`, `appsettings.Development.json`, User Secr
 | `Email__Provider` | `Log` (default), `Smtp` or `Brevo` |
 | `Email__ApiKey`, `Email__FromAddress`, `Email__FromName` | Brevo API key and verified sender |
 | `Email__Host`, `Port`, `Security`, `Username`, `Password` | SMTP settings |
+| `WhatsApp__AccessToken`, `WhatsApp__PhoneNumberId` | Server-only Meta WhatsApp Cloud API credentials |
+| `WhatsApp__ReminderTemplate`, `WhatsApp__LanguageCode`, `WhatsApp__ApiVersion` | Approved template name/language and Graph API version; template body must contain five text parameters in this order: customer, invoice number, balance, due date, business name |
+
+Create and get approval for a Utility template in WhatsApp Manager before enabling live sends. For the default `invoice_payment_reminder` template, a matching body is: `Hello {{1}}, this is a reminder that invoice {{2}} has a balance of {{3}} and was due {{4}}. Thank you, {{5}}.` Set the Meta access token and phone-number ID only in the backend host's secret environment. The reminder API is not a WhatsApp webhook and does not confirm delivery/read receipts.
 | `App__FrontendBaseUrl` | Base URL used in email links |
 | `Cors__AllowedOrigins__0` | Browser origin allowed to call the API |
 | `Database__MigrateOnStartup` | `true` applies migrations when the app starts |

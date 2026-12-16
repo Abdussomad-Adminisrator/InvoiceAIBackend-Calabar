@@ -17,6 +17,7 @@ public class InvoicesController(
     IssueInvoiceHandler issue,
     VoidInvoiceHandler voidInvoice,
     SendInvoiceHandler send,
+    SendWhatsAppReminderHandler sendWhatsAppReminder,
     GetInvoiceHandler get,
     GetInvoicePdfHandler pdf,
     GetCreditNotePdfHandler creditNotePdf,
@@ -99,6 +100,13 @@ public class InvoicesController(
     public async Task<ActionResult<SendInvoiceResult>> Send(
         Guid id, [FromBody] SendInvoiceCommand? command, CancellationToken ct)
         => Ok(await send.Handle(id, command ?? new SendInvoiceCommand(null), ct));
+
+    [HttpPost("{id:guid}/whatsapp-reminder")]
+    [EnableRateLimiting("auth")]
+    [Authorize(Policy = nameof(Permission.IssueInvoices))]
+    public async Task<ActionResult<SendWhatsAppReminderResult>> SendWhatsAppReminder(
+        Guid id, SendWhatsAppReminderCommand command, CancellationToken ct)
+        => Ok(await sendWhatsAppReminder.Handle(id, command, ct));
 
     [HttpPost("{id:guid}/void")]
     [Authorize(Policy = nameof(Permission.IssueInvoices))]

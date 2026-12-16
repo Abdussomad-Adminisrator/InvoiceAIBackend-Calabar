@@ -34,6 +34,14 @@ if (!builder.Environment.IsDevelopment() && jwt.Key.StartsWith("local-developmen
     throw new InvalidOperationException("The local development JWT key must not be used outside Development.");
 
 var emailSettings = builder.Configuration.GetSection("Email").Get<EmailSettings>() ?? new EmailSettings();
+var whatsappSettings = builder.Configuration.GetSection("WhatsApp").Get<WhatsAppSettings>() ?? new WhatsAppSettings();
+whatsappSettings.TimeoutSeconds = Math.Clamp(whatsappSettings.TimeoutSeconds, 5, 60);
+builder.Services.AddSingleton(whatsappSettings);
+builder.Services.AddHttpClient<IWhatsAppMessageSender, WhatsAppCloudMessageSender>(client =>
+{
+    client.BaseAddress = new Uri("https://graph.facebook.com/");
+    client.Timeout = TimeSpan.FromSeconds(whatsappSettings.TimeoutSeconds);
+});
 
 var assistantSettings = builder.Configuration.GetSection("Assistant").Get<AssistantSettings>() ?? new AssistantSettings();
 
