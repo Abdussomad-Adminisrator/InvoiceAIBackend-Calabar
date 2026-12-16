@@ -165,8 +165,8 @@ Settings come from `appsettings.json`, `appsettings.Development.json`, User Secr
 | `WhatsApp__ReminderTemplate`, `WhatsApp__LanguageCode`, `WhatsApp__ApiVersion` | Approved template name/language and Graph API version; template body must contain five text parameters in this order: customer, invoice number, balance, due date, business name |
 
 Create and get approval for a Utility template in WhatsApp Manager before enabling live sends. For the default `invoice_payment_reminder` template, a matching body is: `Hello {{1}}, this is a reminder that invoice {{2}} has a balance of {{3}} and was due {{4}}. Thank you, {{5}}.` Set the Meta access token and phone-number ID only in the backend host's secret environment. The reminder API is not a WhatsApp webhook and does not confirm delivery/read receipts.
-| `App__FrontendBaseUrl` | Base URL used in email links |
-| `Cors__AllowedOrigins__0` | Browser origin allowed to call the API |
+| `App__FrontendBaseUrl` | Public frontend base URL used in email links and automatically allowed by the API's CORS policy |
+| `Cors__AllowedOrigins__0` | Additional browser origin allowed to call the API (set more indexed entries for additional origins) |
 | `Database__MigrateOnStartup` | `true` applies migrations when the app starts |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` when running behind a proxy such as Render |
 | `Swagger__Enabled` | `true` shows Swagger outside Development |

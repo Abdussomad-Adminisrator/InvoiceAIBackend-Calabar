@@ -84,17 +84,32 @@ if (builder.Configuration.GetValue<bool>("DemoScenario:Enabled"))
 
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
-// CORS: only the origins listed in configuration may call the API from a browser.
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-                     ?? Array.Empty<string>();
+// CORS: allow explicitly listed origins and the configured public frontend origin.
+// Keeping App:FrontendBaseUrl in the policy prevents email-link configuration and
+// browser access from drifting apart in production hosting settings.
+var configuredAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+                               ?? Array.Empty<string>();
 var configuredFrontendUrl = builder.Configuration["App:FrontendBaseUrl"];
+var configuredFrontendOrigin = Uri.TryCreate(configuredFrontendUrl, UriKind.Absolute, out var configuredFrontendUri)
+    && (configuredFrontendUri.Scheme == Uri.UriSchemeHttps
+        || configuredFrontendUri.Scheme == Uri.UriSchemeHttp && configuredFrontendUri.IsLoopback)
+        ? configuredFrontendUri.GetLeftPart(UriPartial.Authority)
+        : null;
+var allowedOrigins = configuredAllowedOrigins
+    .Concat(configuredFrontendOrigin is null ? Array.Empty<string>() : new[] { configuredFrontendOrigin })
+    .Where(origin => Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+                     && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback))
+    .Select(origin => Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+        ? uri.GetLeftPart(UriPartial.Authority)
+        : origin)
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 var publicFrontendOrigin = allowedOrigins.FirstOrDefault(origin =>
     Uri.TryCreate(origin, UriKind.Absolute, out var uri)
     && uri.Scheme == Uri.UriSchemeHttps
     && !uri.IsLoopback);
-var configuredFrontendIsAllowed = Uri.TryCreate(configuredFrontendUrl, UriKind.Absolute, out var configuredFrontendUri)
-    && allowedOrigins.Any(origin => Uri.TryCreate(origin, UriKind.Absolute, out var allowedUri)
-        && string.Equals(allowedUri.Host, configuredFrontendUri.Host, StringComparison.OrdinalIgnoreCase));
+var configuredFrontendIsAllowed = configuredFrontendOrigin is not null
+    && allowedOrigins.Contains(configuredFrontendOrigin, StringComparer.OrdinalIgnoreCase);
 
 // Email and checkout return links must point to the SPA host. If the configured URL
 // is stale (for example, set to the API host), use the public origin already allowed by CORS.
