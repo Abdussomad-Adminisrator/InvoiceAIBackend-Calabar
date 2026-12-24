@@ -102,7 +102,10 @@ public sealed class SendInvoiceHandler(
 
         return string.Join("\n", lines);
     }
-    private static string HtmlBody(Organization organization, Customer customer, Invoice invoice, string? message, string paymentUrl)
+
+    /// <summary>The branded invoice email. A reminder uses the same design but has no attachment.</summary>
+    internal static string HtmlBody(Organization organization, Customer customer, Invoice invoice, string? message,
+        string paymentUrl, bool isReminder = false)
     {
         static string Safe(string? value) => WebUtility.HtmlEncode(value ?? "");
         var dueDate = invoice.DueDate is { } due
@@ -118,17 +121,23 @@ public sealed class SendInvoiceHandler(
             ? $"<tr><td colspan=\"2\" style=\"padding:16px 0 2px;text-align:center\"><a href=\"{Safe(paymentUrl)}\" style=\"display:inline-block;padding:14px 32px;border-radius:10px;background:#6c40df;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700\">Pay now</a></td></tr>"
             : "";
 
+        var business = $"<strong style=\"color:#33295a\">{Safe(organization.Name)}</strong>";
+        var tagline = isReminder ? "A friendly payment reminder" : "A clear summary of your invoice";
+        var intro = isReminder
+            ? $"This is a friendly reminder that your invoice from {business} has an outstanding balance."
+            : $"Your invoice from {business} is attached to this email.";
+
         return $"""
             <!doctype html>
             <html lang="en">
             <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
             <body style="margin:0;padding:30px 14px;background:#f5f3fc;font-family:Arial,Helvetica,sans-serif;color:#241a4d">
               <div style="max-width:580px;margin:0 auto;overflow:hidden;border:1px solid #e8e2f3;border-radius:16px;background:#ffffff">
-                <div style="padding:21px 28px;background:#211747;color:#ffffff"><div style="font-size:19px;font-weight:700">Invoice <span style="color:#b79aff">AI</span></div><div style="margin-top:5px;color:#d5cbed;font-size:12px">A clear summary of your invoice</div></div>
+                <div style="padding:21px 28px;background:#211747;color:#ffffff"><div style="font-size:19px;font-weight:700">Invoice <span style="color:#b79aff">AI</span></div><div style="margin-top:5px;color:#d5cbed;font-size:12px">{tagline}</div></div>
                 <div style="padding:28px">
                   <p style="margin:0 0 9px;color:#241a4d;font-size:16px;font-weight:700">Hello {Safe(customer.Name)},</p>
                   {note}
-                  <p style="margin:0 0 18px;color:#746e88;font-size:14px;line-height:1.6">Your invoice from <strong style="color:#33295a">{Safe(organization.Name)}</strong> is attached to this email.</p>
+                  <p style="margin:0 0 18px;color:#746e88;font-size:14px;line-height:1.6">{intro}</p>
                   <div style="padding:17px 19px;border:1px solid #e8e2f3;border-radius:12px;background:#fbfaff">
                     <div style="padding-bottom:12px;border-bottom:1px solid #ece7f5;color:#726b87;font-size:12px">INVOICE <strong style="color:#493287">{Safe(invoice.Number)}</strong></div>
                     <table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px">

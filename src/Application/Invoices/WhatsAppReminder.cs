@@ -7,6 +7,7 @@ using Application.Organizations;
 using Domain.Common;
 using Domain.Customers;
 using Domain.Invoices;
+using Domain.Organizations;
 
 namespace Application.Invoices;
 
@@ -47,8 +48,7 @@ public sealed class SendWhatsAppReminderHandler(
             if (id is not null)
             {
                 if (!string.IsNullOrWhiteSpace(customer.Email) &&
-                    await SendEmailAsync(customer.Email, organization.Name, customer.Name, invoice.Number,
-                        balance, dueDate, invoice, cancellationToken))
+                    await SendEmailAsync(organization, customer, invoice, balance, dueDate, cancellationToken))
                     return new("WhatsApp + email", "Reminder sent by WhatsApp and email.", id);
                 return new("WhatsApp", string.IsNullOrWhiteSpace(customer.Email)
                     ? "Reminder sent by WhatsApp. Add an email address if you also want an email copy."
@@ -61,21 +61,27 @@ public sealed class SendWhatsAppReminderHandler(
                 ? "WhatsApp could not send the reminder, and this customer has no email address for fallback."
                 : "WhatsApp sending is not configured yet, and this customer has no email address for fallback.");
 
-        if (!await SendEmailAsync(customer.Email, organization.Name, customer.Name, invoice.Number,
-                balance, dueDate, invoice, cancellationToken))
-            throw new DomainException("WhatsApp was unavailable and the email fallback could not be sent. Please try again later.");
+        if (!await SendEmailAsync(organization, customer, invoice, balance, dueDate, cancellationToken))
+            throw new DomainException(whatsapp.IsConfigured
+                ? "WhatsApp did not accept the reminder, and the email copy could not be sent. Please try again later."
+                : "WhatsApp sending is not set up on the server yet, and the email copy could not be sent. Please try again later.");
 
-        return new("Email", "WhatsApp was unavailable, so the reminder was sent by email.");
+        return new("Email", whatsapp.IsConfigured
+            ? "WhatsApp did not accept the reminder, so it was sent by email instead."
+            : "WhatsApp sending is not set up on the server yet, so the reminder was sent by email instead.");
     }
 
-    private async Task<bool> SendEmailAsync(string address, string business, string customerName,
-        string? invoiceNumber, string balance, string dueDate, Invoice invoice, CancellationToken cancellationToken)
+    private async Task<bool> SendEmailAsync(Organization organization, Customer customer, Invoice invoice,
+        string balance, string dueDate, CancellationToken cancellationToken)
     {
         var token = invoice.EnsurePublicPaymentToken();
         var paymentUrl = $"{links.FrontendBaseUrl.TrimEnd('/')}/?pay={Uri.EscapeDataString(token)}";
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        var body = $"Hello {customerName},\n\nA reminder that invoice {invoiceNumber} from {business} has a balance of {balance}. Payment due: {dueDate}.\n\nPay securely: {paymentUrl}\n\nIf you have already paid, please disregard this reminder.\n{business}";
-        return await email.SendAsync(new(address, $"Payment reminder: invoice {invoiceNumber}", body), cancellationToken);
+        var body = $"Hello {customer.Name},\n\nA reminder that invoice {invoice.Number} from {organization.Name} has a balance of {balance}. Payment due: {dueDate}.\n\nPay securely: {paymentUrl}\n\nIf you have already paid, please disregard this reminder.\n{organization.Name}";
+        return await email.SendAsync(new(customer.Email!, $"Payment reminder: invoice {invoice.Number}", body,
+            ReplyTo: organization.Email,
+            HtmlBody: SendInvoiceHandler.HtmlBody(organization, customer, invoice, null, paymentUrl, isReminder: true)),
+            cancellationToken);
     }
 
     private static string? NormalizePhone(string? phone, string? countryCode)

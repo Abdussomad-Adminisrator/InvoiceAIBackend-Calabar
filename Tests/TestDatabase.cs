@@ -16,7 +16,9 @@ public sealed class TestCurrentOrganization(Guid? organizationId) : ICurrentOrga
 
 public static class TestDatabase
 {
-    private const string ConnectionString =
+    // Override when port 5432 is taken by another PostgreSQL server.
+    private static readonly string ConnectionString =
+        Environment.GetEnvironmentVariable("INVOICEAI_TEST_DB") ??
         "Host=localhost;Port=5432;Database=invoiceai_test;Username=invoiceai;Password=devpassword";
 
     public static AppDbContext CreateContext(TimeProvider clock, Guid? organizationId = null, Guid? userId = null)
